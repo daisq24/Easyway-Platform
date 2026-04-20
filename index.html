@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>无界智行 · EasyWay | 建筑-城市一体化无障碍数据平台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Inter', '"Noto Sans SC"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Inter', '"Noto Sans SC"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+      },
+      // 🎨 EasyWay 配色（取自 PPT 封面 + Webflow elderly care 气质）
+      colors: {
+        // 主色：淡紫 lavender 系
+        lavender: {
+          50:  '#FAF7FC',  // 极淡紫 wash
+          100: '#F3ECF8',  // 淡紫背景
+          200: '#E8DCF2',  // 浅紫装饰
+          300: '#D9C8EB',  // 淡紫（轮椅背景那种）
+          400: '#B89FD8',
+          500: '#9776C6',
+          600: '#7E5DB0',
+          700: '#6B4E9C',
+          800: '#4E3779',
+          900: '#321F53',
+        },
+        // 强调：蓝青 + 绿 渐变色
+        teal: {
+          DEFAULT: '#3FA8C0',
+          light: '#5DBFC9',
+          dark: '#2B8A9F',
+        },
+        leaf: {
+          DEFAULT: '#5DBFA0',
+          light: '#7FC88A',
+          dark: '#48A888',
+        },
+        // 温暖强调 (次要)
+        coral: '#FF8A6B',
+        amber: '#F59E0B',
+        // 中性
+        ink: {
+          950: '#16122B',
+          900: '#1F1B38',
+          800: '#3B3458',
+          700: '#5B527A',
+          500: '#8A7FA8',
+          300: '#C6BDD6',
+          200: '#E6DEF0',
+          100: '#F5F0FA',
+          50:  '#FBF9FD',
+        },
+        cream: '#FBF9FD',
+      },
+      boxShadow: {
+        'soft': '0 2px 6px rgba(78,55,121,0.04), 0 16px 40px -12px rgba(78,55,121,0.12)',
+        'card': '0 1px 0 rgba(78,55,121,0.03), 0 6px 24px -8px rgba(78,55,121,0.10)',
+        'glow': '0 24px 50px -18px rgba(63,168,192,0.45)',
+        'lavender': '0 12px 32px -12px rgba(151,118,198,0.35)',
+      },
+      letterSpacing: {
+        'tightest': '-0.04em',
+        'tighter': '-0.025em',
+      },
+      fontSize: {
+        'display-1': ['clamp(44px, 6.5vw, 92px)', { lineHeight: '1.02', letterSpacing: '-0.025em', fontWeight: '800' }],
+        'display-2': ['clamp(34px, 4.5vw, 58px)', { lineHeight: '1.06', letterSpacing: '-0.02em', fontWeight: '800' }],
+        'display-3': ['clamp(26px, 3.2vw, 42px)', { lineHeight: '1.1', letterSpacing: '-0.015em', fontWeight: '700' }],
+      },
+      animation: {
+        'spin-slow': 'spin 60s linear infinite',
+        'float': 'float 5s ease-in-out infinite',
+        'pulse-soft': 'pulseSoft 2.5s ease-in-out infinite',
+        'gradient': 'gradientShift 8s ease infinite',
+      },
+      keyframes: {
+        float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' }},
+        pulseSoft: { '0%,100%': { opacity: '1' }, '50%': { opacity: '0.5' }},
+        gradientShift: { '0%,100%': { 'background-position': '0% 50%' }, '50%': { 'background-position': '100% 50%' }},
+      }
+    }
+  }
+}
+</script>
+
+<!-- 高德地图 安全密钥 -->
+<script>
+  window._AMapSecurityConfig = {
+    securityJsCode: "ba56c865456c8c9e3c00af5c82e8fdc4"
+  };
+</script>
+
+<style>
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+    color: #1F1B38;
+    background: #FBF9FD;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #E8DCF2; color: #321F53; }
+
+  /* 标志性蓝绿渐变 —— 取自 PPT 封面 */
+  .text-gradient {
+    background: linear-gradient(100deg, #3FA8C0 0%, #5DBFC9 45%, #7FC88A 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    background-size: 200% 100%;
+    animation: gradientShift 10s ease infinite;
+  }
+
+  .bg-gradient-brand {
+    background: linear-gradient(135deg, #3FA8C0 0%, #5DBFC9 40%, #5DBFA0 75%, #7FC88A 100%);
+  }
+
+  .bg-lavender-wash {
+    background:
+      radial-gradient(circle at 10% 10%, rgba(151,118,198,0.09) 0, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(63,168,192,0.07) 0, transparent 40%),
+      #FBF9FD;
+  }
+
+  /* 按钮 */
+  .btn-primary {
+    background: linear-gradient(100deg, #3FA8C0 0%, #5DBFA0 100%);
+    color: white; padding: 13px 26px;
+    font-weight: 700; font-size: 14px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 8px;
+    box-shadow: 0 14px 30px -10px rgba(63,168,192,0.45);
+    transition: all .2s ease;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 18px 36px -10px rgba(63,168,192,0.55); }
+  .btn-ghost {
+    background: white; color: #4E3779; padding: 12px 26px;
+    font-weight: 700; font-size: 14px; border-radius: 999px;
+    border: 1px solid #E6DEF0;
+    transition: all .2s ease;
+  }
+  .btn-ghost:hover { background: #F5F0FA; border-color: #D9C8EB; }
+  .btn-dark {
+    background: #1F1B38; color: white; padding: 13px 26px;
+    font-weight: 700; font-size: 14px; border-radius: 999px;
+    transition: all .2s ease;
+  }
+  .btn-dark:hover { background: #3B3458; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: white;
+    border: 1px solid #E6DEF0;
+  }
+
+  .chip-tinted {
+    background: #F3ECF8; border-color: #E8DCF2; color: #4E3779;
+  }
+
+  /* 细线 */
+  .hairline { border-color: #EDE6F4; }
+
+  /* 章节编号 */
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.25em;
+    color: #3FA8C0; font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  /* 手机 mock */
+  .phone-mock {
+    border-radius: 44px;
+    background: #1F1B38;
+    padding: 10px;
+    box-shadow: 0 30px 60px -20px rgba(78,55,121,0.35);
+    position: relative;
+  }
+  .phone-screen {
+    border-radius: 36px;
+    overflow: hidden;
+    background: #D9C8EB;
+    position: relative;
+    height: 100%;
+  }
+  .phone-notch {
+    position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+    width: 90px; height: 26px; background: #1F1B38; border-radius: 13px; z-index: 10;
+  }
+
+  /* 地图容器 */
+  .amap-container { width: 100%; height: 100%; background: #F3ECF8; }
+
+  /* AMap 自定义 marker */
+  .em-marker {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: white; padding: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 12px;
+    box-shadow: 0 6px 20px -4px rgba(78,55,121,0.35);
+    border: 2px solid white;
+    transition: transform .2s ease;
+  }
+  .em-marker:hover { transform: scale(1.12); }
+  .em-marker .inner {
+    width: 100%; height: 100%; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+  }
+
+  /* details accordion */
+  details[open] summary .arrow { transform: rotate(180deg); }
+  details summary::-webkit-details-marker { display: none; }
+  details summary { list-style: none; cursor: pointer; }
+  .arrow { transition: transform .2s; }
+
+  /* marquee */
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .marquee-track { animation: marquee 40s linear infinite; }
+
+  /* reveal */
+  .reveal { opacity: 0; transform: translateY(20px); transition: opacity .8s cubic-bezier(0.16, 1, 0.3, 1), transform .8s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+
+  /* 飞轮 */
+  .ring { transform-origin: center; transform-box: fill-box; }
+  .ring-1 { animation: spin 24s linear infinite; }
+  .ring-2 { animation: spin 40s linear infinite reverse; }
+  .ring-3 { animation: spin 65s linear infinite; }
+  .ring-4 { animation: spin 100s linear infinite reverse; }
+
+  /* code */
+  .code-block {
+    background: #16122B; color: #E6DEF0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px; line-height: 1.75;
+  }
+
+  /* tab */
+  .tab[data-on="true"] { background: #1F1B38; color: white; border-color: #1F1B38; }
+  .tab[data-on="false"] { background: transparent; color: #C6BDD6; }
+
+  /* fallback map 绘制的 SVG */
+  .bldg { transition: all .2s ease; cursor: pointer; }
+  .bldg:hover { filter: brightness(1.05); }
+</style>
+</head>
+
+<body>
+
+<!-- ===================== NAV ===================== -->
+<nav id="nav" class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-white/75 backdrop-blur-xl border-b hairline">
+  <div class="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between">
+    <a href="#" class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-brand flex items-center justify-center text-white font-black text-[15px] shadow-lavender">W</div>
+      <div class="leading-tight">
+        <div class="font-bold tracking-tight text-[15px] text-ink-900">无界智行 · EasyWay</div>
+        <div class="text-[10px] text-ink-500 font-mono">BCAID Platform · v2.6</div>
+      </div>
+    </a>
+    <div class="hidden md:flex items-center gap-8 text-[13px] font-semibold text-ink-700">
+      <a href="#demo" class="hover:text-lavender-700">平台 Demo</a>
+      <a href="#how" class="hover:text-lavender-700">工作流程</a>
+      <a href="#cities" class="hover:text-lavender-700">试点城市</a>
+      <a href="#team" class="hover:text-lavender-700">团队</a>
+      <a href="#api" class="hover:text-lavender-700">API</a>
+    </div>
+    <a href="#contact" class="btn-primary">申请试点 →</a>
+  </div>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section class="relative pt-24 md:pt-32 pb-16 overflow-hidden bg-lavender-wash">
+  <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
+
+    <div class="flex items-center gap-3 mb-8 reveal">
+      <span class="chip chip-tinted">
+        <span class="w-2 h-2 rounded-full bg-leaf animate-pulse-soft"></span>
+        Physical AI · 建筑-城市一体化数据平台
+      </span>
+      <span class="chip hidden md:inline-flex">
+        <span class="font-mono text-[10px] text-ink-500">清华大学 · 26Spring</span>
+      </span>
+    </div>
+
+    <div class="grid lg:grid-cols-[1.35fr_1fr] gap-12 items-center">
+      <!-- 左：大标题 -->
+      <div class="reveal">
+        <h1 class="text-display-1 font-extrabold tracking-tightest">
+          <span class="text-gradient">无界智行</span><span class="text-ink-900"> · EasyWay</span>
+        </h1>
+        <h2 class="mt-6 text-[22px] md:text-[28px] font-bold text-ink-800 leading-snug max-w-2xl">
+          一款专为<span class="text-gradient font-extrabold">无障碍出行</span>设计的智能导航与安全辅助系统
+        </h2>
+        <p class="mt-6 text-lg text-ink-500 max-w-xl leading-relaxed">
+          端侧运行，陪伴用户交流情感、安心出行。以智能轮椅为首发采集终端，把室内孪生、城市地图、具身训练集、健康时序沉淀成一条<b class="text-ink-900">会持续升值</b>的数据资产带。
+        </p>
+        <div class="mt-10 flex flex-wrap gap-3">
+          <a href="#demo" class="btn-primary">体验真实 Demo</a>
+          <a href="#how" class="btn-ghost">查看工作流程 ↓</a>
+        </div>
+
+        <!-- metrics -->
+        <div class="mt-14 border-t hairline pt-8 grid grid-cols-2 md:grid-cols-4 gap-6">
+          <div>
+            <div class="text-4xl font-black text-ink-900 tabular-nums"><span class="counter" data-target="2.1"></span><span class="text-ink-500 text-base font-bold ml-0.5">亿㎡</span></div>
+            <div class="text-[12px] text-ink-500 mt-1">空间语义覆盖</div>
+          </div>
+          <div>
+            <div class="text-4xl font-black text-ink-900 tabular-nums"><span class="counter" data-target="1247"></span></div>
+            <div class="text-[12px] text-ink-500 mt-1">已孪生建筑</div>
+          </div>
+          <div>
+            <div class="text-4xl font-black text-ink-900 tabular-nums"><span class="counter" data-target="6"></span></div>
+            <div class="text-[12px] text-ink-500 mt-1">试点城市</div>
+          </div>
+          <div>
+            <div class="text-4xl font-black text-ink-900 tabular-nums"><span class="counter" data-target="68"></span><span class="text-ink-500 text-base font-bold ml-0.5">M+</span></div>
+            <div class="text-[12px] text-ink-500 mt-1">API 月调用</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右：手机 mock -->
+      <div class="reveal flex justify-center">
+        <div class="phone-mock w-[280px]" style="aspect-ratio: 9/19;">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div id="miniMap" class="w-full h-full"></div>
+            <div class="absolute top-3 left-3 right-3 flex items-center justify-between z-20">
+              <div class="w-9 h-9 rounded-full bg-white shadow-soft flex items-center justify-center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3FA8C0" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+              </div>
+              <div class="w-9 h-9 rounded-full bg-white shadow-soft flex items-center justify-center">
+                <span class="text-[10px] font-black text-coral">SOS</span>
+              </div>
+            </div>
+            <div class="absolute bottom-3 left-3 right-3 z-20">
+              <div class="bg-white/95 backdrop-blur rounded-2xl px-3 py-2.5 shadow-soft flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-leaf animate-pulse-soft"></span>
+                <span class="text-[11px] font-semibold text-ink-900">已为您开启盲道识别</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PARTNERS MARQUEE ===================== -->
+<section class="border-y hairline py-6 overflow-hidden bg-lavender-50">
+  <div class="text-center text-[11px] font-mono uppercase tracking-[0.3em] text-ink-500 mb-4">Data Partners · 数据流合作方</div>
+  <div class="flex gap-16 marquee-track whitespace-nowrap">
+    <div class="flex items-center gap-16 text-ink-800 text-xl font-black tracking-tight opacity-70">
+      <span>中国残联</span><span>·</span><span>住建部</span><span>·</span><span>泰康养老</span><span>·</span><span>平安健康</span><span>·</span><span>高德地图</span><span>·</span><span>宇树科技</span><span>·</span><span>银河通用</span><span>·</span><span>中关村管委会</span><span>·</span>
+    </div>
+    <div class="flex items-center gap-16 text-ink-800 text-xl font-black tracking-tight opacity-70">
+      <span>中国残联</span><span>·</span><span>住建部</span><span>·</span><span>泰康养老</span><span>·</span><span>平安健康</span><span>·</span><span>高德地图</span><span>·</span><span>宇树科技</span><span>·</span><span>银河通用</span><span>·</span><span>中关村管委会</span><span>·</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== LIVE DEMO ===================== -->
+<section id="demo" class="py-24 md:py-32">
+  <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
+    <div class="flex items-end justify-between flex-wrap gap-6 mb-12 reveal">
+      <div class="max-w-3xl">
+        <div class="section-num mb-4">01 · Live Demo</div>
+        <h2 class="text-display-2 tracking-tighter text-ink-900">
+          一张<span class="text-gradient">真实的城市地图</span>，<br/>一层只有我们有的数据。
+        </h2>
+        <p class="mt-6 text-lg text-ink-500 leading-relaxed">
+          下面是北京海淀 · 清华科技园片区的真实高德地图，叠加了 EasyWay 平台采集的建筑可达性评分、盲道连续性、陡坡预警和真实轮椅出行轨迹。这就是我们卖给地图平台、具身机器人厂商、建筑设计院的核心数据视图。
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="mapCtl.routePlan()" class="btn-primary text-[13px]">规划无障碍路径</button>
+        <button onclick="mapCtl.reset()" class="btn-ghost text-[13px]">重置</button>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-[1fr_340px] gap-5 reveal">
+      <!-- 主地图 -->
+      <div class="relative rounded-3xl overflow-hidden border hairline shadow-soft" style="height: 620px;">
+        <div id="amapContainer" class="amap-container"></div>
+        <div id="mapFallback" class="hidden absolute inset-0 w-full h-full"></div>
+
+        <!-- HUD -->
+        <div class="absolute top-4 left-4 z-10 bg-white/95 backdrop-blur rounded-2xl px-4 py-2.5 shadow-soft flex items-center gap-3">
+          <span class="w-2 h-2 rounded-full bg-leaf animate-pulse-soft"></span>
+          <span class="text-[12px] font-bold text-ink-900">北京 · 海淀 · 清华科技园</span>
+          <span class="text-[10px] text-ink-500 font-mono">LIVE</span>
+        </div>
+        <div class="absolute top-4 right-4 z-10 bg-white/95 backdrop-blur rounded-2xl px-4 py-2.5 shadow-soft font-mono text-[11px] text-ink-700">
+          <span id="mapCoord">116.3321°E · 39.9989°N · z=16</span>
+        </div>
+        <div class="absolute bottom-4 left-4 z-10 bg-white/95 backdrop-blur rounded-2xl px-4 py-2.5 shadow-soft flex items-center gap-4 text-[11px] font-bold">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-leaf"></span>可达性 85+</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber"></span>70-84</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-coral"></span>&lt; 70</span>
+        </div>
+        <div class="absolute bottom-4 right-4 z-10 bg-ink-900 text-white rounded-2xl px-4 py-3 shadow-soft">
+          <div class="text-[10px] uppercase tracking-[0.2em] text-ink-300">Avg Score</div>
+          <div class="text-3xl font-black mt-0.5 tabular-nums"><span id="avgScore">—</span><span class="text-sm text-ink-300 ml-1">/100</span></div>
+        </div>
+
+        <!-- Loading -->
+        <div id="mapLoading" class="absolute inset-0 z-30 bg-lavender-50 flex items-center justify-center">
+          <div class="text-center">
+            <div class="w-10 h-10 border-4 border-lavender-200 border-t-teal rounded-full animate-spin mx-auto"></div>
+            <div class="mt-4 text-sm font-bold text-ink-800">正在加载真实高德地图 ...</div>
+            <div class="mt-1 text-xs text-ink-500 font-mono">AMap JS API · v2.0</div>
+          </div>
+        </div>
+
+        <!-- Error hint (hidden unless file://) -->
+        <div id="mapErrorHint" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-40 bg-amber/10 border border-amber/30 text-amber-700 px-4 py-2.5 rounded-xl text-[12px] max-w-md text-center shadow-soft">
+          <span class="font-bold">⚠ 检测到通过 file:// 协议打开</span><br/>
+          高德 API 需要本地服务器。已自动回退到示例地图 —— 想看真地图请在终端运行：<code class="bg-black/10 px-2 py-0.5 rounded font-mono">python3 -m http.server 8000</code>
+        </div>
+      </div>
+
+      <!-- 控制面板 -->
+      <div class="space-y-4">
+        <div class="bg-white rounded-3xl p-5 border hairline shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="font-bold text-[14px] text-ink-900">BCAID 数据图层</div>
+              <div class="text-[11px] text-ink-500 mt-0.5">覆盖高德底图之上</div>
+            </div>
+            <span class="font-mono text-[10px] text-teal">OVERLAY</span>
+          </div>
+          <div class="space-y-2" id="layerList">
+            <label class="flex items-center justify-between px-3 py-2.5 rounded-xl border hairline cursor-pointer hover:bg-lavender-50">
+              <span class="flex items-center gap-2 text-[13px] font-semibold"><span class="w-2 h-2 rounded-full bg-teal"></span>建筑可达性评分</span>
+              <input type="checkbox" checked class="layer-toggle" data-layer="buildings">
+            </label>
+            <label class="flex items-center justify-between px-3 py-2.5 rounded-xl border hairline cursor-pointer hover:bg-lavender-50">
+              <span class="flex items-center gap-2 text-[13px] font-semibold"><span class="w-2 h-2 rounded-full bg-amber"></span>盲道网络</span>
+              <input type="checkbox" checked class="layer-toggle" data-layer="sidewalk">
+            </label>
+            <label class="flex items-center justify-between px-3 py-2.5 rounded-xl border hairline cursor-pointer hover:bg-lavender-50">
+              <span class="flex items-center gap-2 text-[13px] font-semibold"><span class="w-2 h-2 rounded-full bg-lavender-500"></span>真实轮椅轨迹热力</span>
+              <input type="checkbox" checked class="layer-toggle" data-layer="heatmap">
+            </label>
+            <label class="flex items-center justify-between px-3 py-2.5 rounded-xl border hairline cursor-pointer hover:bg-lavender-50">
+              <span class="flex items-center gap-2 text-[13px] font-semibold"><span class="w-2 h-2 rounded-full bg-coral"></span>障碍物警报</span>
+              <input type="checkbox" checked class="layer-toggle" data-layer="obstacles">
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-ink-900 text-white rounded-3xl p-5 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div class="font-bold text-[14px]">无障碍路径规划</div>
+            <span class="font-mono text-[10px] text-teal-light">ROUTING</span>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-white/10">
+              <span class="w-6 h-6 rounded-full bg-teal text-white text-[11px] font-black flex items-center justify-center">A</span>
+              <div class="text-[12px]">
+                <div class="font-semibold">清华科技园 · 创新大厦</div>
+                <div class="text-ink-300">可达性 94</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-white/10">
+              <span class="w-6 h-6 rounded-full bg-leaf text-white text-[11px] font-black flex items-center justify-center">B</span>
+              <div class="text-[12px]">
+                <div class="font-semibold">双清苑 A 栋</div>
+                <div class="text-ink-300">可达性 78</div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-white/10">
+              <div class="text-[9px] uppercase tracking-wider text-ink-300">距离</div>
+              <div class="text-sm font-black mt-0.5" id="pathDist">—</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white/10">
+              <div class="text-[9px] uppercase tracking-wider text-ink-300">耗时</div>
+              <div class="text-sm font-black mt-0.5" id="pathTime">—</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white/10">
+              <div class="text-[9px] uppercase tracking-wider text-ink-300">避让</div>
+              <div class="text-sm font-black mt-0.5" id="pathAvoid">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="bldgDetail" class="bg-white rounded-3xl p-5 border hairline shadow-card">
+          <div class="font-bold text-[14px] mb-2 text-ink-900">建筑孪生详情</div>
+          <div class="text-[12px] text-ink-500">点击地图上的圆点查看建筑的无障碍语义数据</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-8 flex flex-wrap gap-2 reveal">
+      <span class="chip"><span class="w-1.5 h-1.5 rounded-full bg-teal"></span>基于高德 AMap JS API v2.0</span>
+      <span class="chip"><span class="w-1.5 h-1.5 rounded-full bg-leaf"></span>EasyWay 真实采集数据</span>
+      <span class="chip"><span class="w-1.5 h-1.5 rounded-full bg-amber"></span>RTK 厘米级精度</span>
+      <span class="chip"><span class="w-1.5 h-1.5 rounded-full bg-lavender-500"></span>对齐 GB 50763-2012 无障碍设计规范</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HOW IT WORKS ===================== -->
+<section id="how" class="py-24 md:py-32 bg-lavender-100">
+  <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
+    <div class="max-w-3xl reveal">
+      <div class="section-num mb-4">02 · How It Works</div>
+      <h2 class="text-display-2 tracking-tighter text-ink-900">从一辆轮椅，<br/>到一座城市的<span class="text-gradient">数字孪生</span>。</h2>
+      <p class="mt-6 text-lg text-ink-500">四步闭环，每一步都在让平台的数据越来越值钱。</p>
+    </div>
+
+    <div class="mt-16 grid md:grid-cols-4 gap-5">
+      <div class="reveal bg-white rounded-3xl p-7 shadow-card">
+        <div class="font-mono text-[11px] text-teal tracking-[0.2em] uppercase">Step 01</div>
+        <div class="mt-4 text-3xl font-black text-ink-900">采集</div>
+        <p class="mt-3 text-[13px] text-ink-500 leading-relaxed">轮椅、助行器、家庭 AIoT 同时间戳多模态采集：RGB、激光点云、IMU、生理、语音。</p>
+        <div class="mt-5 p-3 rounded-2xl bg-lavender-50 border hairline">
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="w-1.5 h-1.5 rounded-full bg-leaf animate-pulse-soft"></span>
+            <span class="font-mono text-ink-700">300 Hz · 多模态同步</span>
+          </div>
+        </div>
+      </div>
+      <div class="reveal bg-white rounded-3xl p-7 shadow-card">
+        <div class="font-mono text-[11px] text-teal tracking-[0.2em] uppercase">Step 02</div>
+        <div class="mt-4 text-3xl font-black text-ink-900">标注</div>
+        <p class="mt-3 text-[13px] text-ink-500 leading-relaxed">AI 预标注 90%，真实轨迹作为 ground truth 自动校验，残联志愿者审核。</p>
+        <div class="mt-5 p-3 rounded-2xl bg-lavender-50 border hairline">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-mono text-ink-700">Auto</span>
+            <span class="font-mono text-ink-700">90%</span>
+          </div>
+          <div class="h-1 bg-ink-200 rounded-full mt-2 overflow-hidden">
+            <div class="h-full w-[90%] bg-gradient-to-r from-teal to-leaf rounded-full"></div>
+          </div>
+        </div>
+      </div>
+      <div class="reveal bg-white rounded-3xl p-7 shadow-card">
+        <div class="font-mono text-[11px] text-teal tracking-[0.2em] uppercase">Step 03</div>
+        <div class="mt-4 text-3xl font-black text-ink-900">孪生</div>
+        <p class="mt-3 text-[13px] text-ink-500 leading-relaxed">沉淀为建筑-社区-城市三级孪生体，精度 ≤ 5cm，时间维度记录时变语义。</p>
+        <div class="mt-5 p-3 rounded-2xl bg-lavender-50 border hairline">
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="font-mono font-bold text-ink-900">≤ 5cm</span>
+            <span class="text-ink-500">精度</span>
+          </div>
+        </div>
+      </div>
+      <div class="reveal bg-white rounded-3xl p-7 shadow-card">
+        <div class="font-mono text-[11px] text-teal tracking-[0.2em] uppercase">Step 04</div>
+        <div class="mt-4 text-3xl font-black text-ink-900">变现</div>
+        <p class="mt-3 text-[13px] text-ink-500 leading-relaxed">一次采集同时产出 5 类数据资产，分别授权给 5 个买方。</p>
+        <div class="mt-5 p-3 rounded-2xl bg-lavender-50 border hairline">
+          <div class="flex flex-wrap gap-1">
+            <span class="chip text-[10px] py-0.5 px-2">政府</span>
+            <span class="chip text-[10px] py-0.5 px-2">机器人</span>
+            <span class="chip text-[10px] py-0.5 px-2">保险</span>
+            <span class="chip text-[10px] py-0.5 px-2">地图</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CITIES ===================== -->
+<section id="cities" class="py-24 md:py-32">
+  <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
+    <div class="flex items-end justify-between flex-wrap gap-6 mb-16 reveal">
+      <div class="max-w-3xl">
+        <div class="section-num mb-4">03 · Pilot Rollout</div>
+        <h2 class="text-display-2 tracking-tighter text-ink-900">从<span class="text-gradient">清华科技园</span>出发，<br/>走向六座城市。</h2>
+        <p class="mt-6 text-lg text-ink-500">2026 年我们的部署路径：MVP 诞生于清华园，由北京扩展到长三角。</p>
+      </div>
+    </div>
+
+    <!-- 时间线 -->
+    <div class="mb-10 reveal">
+      <div class="flex items-center gap-2 text-[11px] font-mono overflow-x-auto pb-2">
+        <span class="chip-tinted chip">2026 Q1 · 起点</span>
+        <span class="text-ink-300">→</span>
+        <span class="chip">2026 Q2</span>
+        <span class="text-ink-300">→</span>
+        <span class="chip">2026 Q3</span>
+        <span class="text-ink-300">→</span>
+        <span class="chip">2026 Q4</span>
+        <span class="text-ink-300">→</span>
+        <span class="chip">2027 H1</span>
+        <span class="text-ink-300">→</span>
+        <span class="chip">2027 H2 · 扩张</span>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-5">
+      <!-- 1. 清华科技园 / 双清苑 -->
+      <div class="rounded-3xl bg-gradient-brand p-[1.5px] shadow-glow reveal">
+        <div class="rounded-[22px] p-8 bg-white h-full">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-[11px] font-mono text-teal uppercase tracking-wider font-bold">MVP · 起点</div>
+              <div class="mt-2 text-2xl font-black tracking-tight text-ink-900">清华科技园 · 双清苑</div>
+              <div class="text-[12px] text-ink-500 mt-0.5">北京 · 海淀</div>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-gradient-brand flex items-center justify-center text-white font-black">01</div>
+          </div>
+          <div class="mt-5 h-28 rounded-2xl bg-lavender-50 p-3 flex items-center">
+            <svg viewBox="0 0 280 90" class="w-full h-full">
+              <path d="M10,70 L40,50 L80,55 L120,35 L160,40 L200,22 L240,25 L270,15" fill="none" stroke="url(#gc1)" stroke-width="2.5"/>
+              <path d="M10,70 L40,50 L80,55 L120,35 L160,40 L200,22 L240,25 L270,15 L270,80 L10,80 Z" fill="url(#gf1)" opacity="0.3"/>
+              <defs>
+                <linearGradient id="gc1"><stop offset="0%" stop-color="#3FA8C0"/><stop offset="100%" stop-color="#7FC88A"/></linearGradient>
+                <linearGradient id="gf1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3FA8C0"/><stop offset="100%" stop-color="#3FA8C0" stop-opacity="0"/></linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="mt-5 grid grid-cols-3 gap-3">
+            <div><div class="text-xl font-black text-ink-900 tabular-nums">58</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">楼宇</div></div>
+            <div><div class="text-xl font-black text-ink-900 tabular-nums">14<span class="text-[11px] text-ink-500">km</span></div><div class="text-[10px] text-ink-500 uppercase tracking-wider">盲道</div></div>
+            <div><div class="text-xl font-black text-ink-900 tabular-nums">620</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">坡道点</div></div>
+          </div>
+          <div class="mt-5 pt-5 border-t hairline text-[12px] text-ink-500">
+            与清华科技园 + 海淀区残联共建 · 作为 Physical AI 数据平台的首发验证场景
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 北京亦庄 -->
+      <div class="rounded-3xl border hairline p-8 bg-white hover:shadow-card transition reveal">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="text-[11px] font-mono text-ink-500 uppercase tracking-wider">2026 Q2</div>
+            <div class="mt-2 text-2xl font-black tracking-tight text-ink-900">亦庄 · 经济技术开发区</div>
+            <div class="text-[12px] text-ink-500 mt-0.5">北京 · 大兴</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-teal/10 flex items-center justify-center text-teal font-black">02</div>
+        </div>
+        <div class="mt-5 h-28 rounded-2xl bg-lavender-50 p-3">
+          <svg viewBox="0 0 280 90" class="w-full h-full">
+            <path d="M10,65 L40,55 L80,45 L120,50 L160,30 L200,35 L240,20 L270,18" fill="none" stroke="#3FA8C0" stroke-width="2"/>
+            <path d="M10,65 L40,55 L80,45 L120,50 L160,30 L200,35 L240,20 L270,18 L270,80 L10,80 Z" fill="#3FA8C0" opacity="0.15"/>
+          </svg>
+        </div>
+        <div class="mt-5 grid grid-cols-3 gap-3">
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">142</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">楼宇</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">32<span class="text-[11px] text-ink-500">km</span></div><div class="text-[10px] text-ink-500 uppercase tracking-wider">盲道</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">1,480</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">坡道点</div></div>
+        </div>
+        <div class="mt-5 pt-5 border-t hairline text-[12px] text-ink-500">与宇树科技联合 · 具身机器人室外训练场</div>
+      </div>
+
+      <!-- 3. 雄安 -->
+      <div class="rounded-3xl border hairline p-8 bg-white hover:shadow-card transition reveal">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="text-[11px] font-mono text-ink-500 uppercase tracking-wider">2026 Q3</div>
+            <div class="mt-2 text-2xl font-black tracking-tight text-ink-900">雄安新区 · 容东片区</div>
+            <div class="text-[12px] text-ink-500 mt-0.5">河北 · 容城</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-leaf/10 flex items-center justify-center text-leaf-dark font-black">03</div>
+        </div>
+        <div class="mt-5 h-28 rounded-2xl bg-lavender-50 p-3">
+          <svg viewBox="0 0 280 90" class="w-full h-full">
+            <path d="M10,75 L40,60 L80,62 L120,42 L160,45 L200,28 L240,30 L270,20" fill="none" stroke="#5DBFA0" stroke-width="2"/>
+            <path d="M10,75 L40,60 L80,62 L120,42 L160,45 L200,28 L240,30 L270,20 L270,80 L10,80 Z" fill="#5DBFA0" opacity="0.15"/>
+          </svg>
+        </div>
+        <div class="mt-5 grid grid-cols-3 gap-3">
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">206</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">楼宇</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">68<span class="text-[11px] text-ink-500">km</span></div><div class="text-[10px] text-ink-500 uppercase tracking-wider">盲道</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">2,400</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">坡道点</div></div>
+        </div>
+        <div class="mt-5 pt-5 border-t hairline text-[12px] text-ink-500">雄安新区管委会项目 · 新城无障碍标准共建</div>
+      </div>
+
+      <!-- 4. 昌平 -->
+      <div class="rounded-3xl border hairline p-8 bg-white hover:shadow-card transition reveal">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="text-[11px] font-mono text-ink-500 uppercase tracking-wider">2026 Q4</div>
+            <div class="mt-2 text-2xl font-black tracking-tight text-ink-900">昌平 · 生命科学园</div>
+            <div class="text-[12px] text-ink-500 mt-0.5">北京 · 回龙观</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-lavender-200 flex items-center justify-center text-lavender-700 font-black">04</div>
+        </div>
+        <div class="mt-5 h-28 rounded-2xl bg-lavender-50 p-3">
+          <svg viewBox="0 0 280 90" class="w-full h-full">
+            <path d="M10,70 L40,65 L80,50 L120,48 L160,35 L200,32 L240,18 L270,15" fill="none" stroke="#9776C6" stroke-width="2"/>
+            <path d="M10,70 L40,65 L80,50 L120,48 L160,35 L200,32 L240,18 L270,15 L270,80 L10,80 Z" fill="#9776C6" opacity="0.15"/>
+          </svg>
+        </div>
+        <div class="mt-5 grid grid-cols-3 gap-3">
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">88</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">楼宇</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">24<span class="text-[11px] text-ink-500">km</span></div><div class="text-[10px] text-ink-500 uppercase tracking-wider">盲道</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">1,050</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">坡道点</div></div>
+        </div>
+        <div class="mt-5 pt-5 border-t hairline text-[12px] text-ink-500">适老社区数据采集 · 对接泰康养老健康数据</div>
+      </div>
+
+      <!-- 5. 西城 -->
+      <div class="rounded-3xl border hairline p-8 bg-white hover:shadow-card transition reveal">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="text-[11px] font-mono text-ink-500 uppercase tracking-wider">2027 H1</div>
+            <div class="mt-2 text-2xl font-black tracking-tight text-ink-900">西城 · 金融街</div>
+            <div class="text-[12px] text-ink-500 mt-0.5">北京 · 西城</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber/10 flex items-center justify-center text-amber font-black">05</div>
+        </div>
+        <div class="mt-5 h-28 rounded-2xl bg-lavender-50 p-3">
+          <svg viewBox="0 0 280 90" class="w-full h-full">
+            <path d="M10,72 L40,58 L80,60 L120,45 L160,48 L200,35 L240,28 L270,22" fill="none" stroke="#F59E0B" stroke-width="2"/>
+            <path d="M10,72 L40,58 L80,60 L120,45 L160,48 L200,35 L240,28 L270,22 L270,80 L10,80 Z" fill="#F59E0B" opacity="0.15"/>
+          </svg>
+        </div>
+        <div class="mt-5 grid grid-cols-3 gap-3">
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">72</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">楼宇</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">22<span class="text-[11px] text-ink-500">km</span></div><div class="text-[10px] text-ink-500 uppercase tracking-wider">盲道</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">860</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">坡道点</div></div>
+        </div>
+        <div class="mt-5 pt-5 border-t hairline text-[12px] text-ink-500">首都功能核心区 · 历史文保 + 无障碍兼容方案</div>
+      </div>
+
+      <!-- 6. 上海徐汇 -->
+      <div class="rounded-3xl border hairline p-8 bg-white hover:shadow-card transition reveal">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="text-[11px] font-mono text-ink-500 uppercase tracking-wider">2027 H2</div>
+            <div class="mt-2 text-2xl font-black tracking-tight text-ink-900">上海 · 徐汇</div>
+            <div class="text-[12px] text-ink-500 mt-0.5">上海 · 徐汇</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-coral/10 flex items-center justify-center text-coral font-black">06</div>
+        </div>
+        <div class="mt-5 h-28 rounded-2xl bg-lavender-50 p-3">
+          <svg viewBox="0 0 280 90" class="w-full h-full">
+            <path d="M10,75 L40,65 L80,55 L120,50 L160,38 L200,30 L240,22 L270,12" fill="none" stroke="#FF8A6B" stroke-width="2"/>
+            <path d="M10,75 L40,65 L80,55 L120,50 L160,38 L200,30 L240,22 L270,12 L270,80 L10,80 Z" fill="#FF8A6B" opacity="0.15"/>
+          </svg>
+        </div>
+        <div class="mt-5 grid grid-cols-3 gap-3">
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">184</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">楼宇</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">42<span class="text-[11px] text-ink-500">km</span></div><div class="text-[10px] text-ink-500 uppercase tracking-wider">盲道</div></div>
+          <div><div class="text-xl font-black text-ink-900 tabular-nums">2,180</div><div class="text-[10px] text-ink-500 uppercase tracking-wider">坡道点</div></div>
+        </div>
+        <div class="mt-5 pt-5 border-t hairline text-[12px] text-ink-500">长三角首个试点 · 联合徐汇住建委 + 人民医院</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ARCHITECTURE + FLYWHEEL ===================== -->
+<section class="py-24 md:py-32 bg-ink-900 text-white relative overflow-hidden">
+  <div class="absolute inset-0 opacity-60" style="background: radial-gradient(circle at 80% 20%, rgba(63,168,192,0.25) 0, transparent 50%), radial-gradient(circle at 20% 80%, rgba(151,118,198,0.18) 0, transparent 50%);"></div>
+  <div class="relative max-w-[1440px] mx-auto px-6 lg:px-10">
+    <div class="max-w-3xl reveal">
+      <div class="section-num mb-4" style="color:#5DBFC9">04 · Architecture</div>
+      <h2 class="text-display-2 tracking-tighter text-white">五层平台堆栈。<br/><span class="text-gradient">一次采集，五个买方。</span></h2>
+      <p class="mt-6 text-lg text-ink-300">自下而上完成数据采集 → 标注 → 孪生 → 决策 → 生态开放的完整链路。每一层都独立可商业化。</p>
+    </div>
+
+    <div class="mt-16 grid md:grid-cols-[1.2fr_1fr] gap-12">
+      <div class="space-y-3 reveal">
+        <details open class="rounded-2xl border border-white/10 bg-white/5 group">
+          <summary class="flex items-center gap-5 p-5">
+            <span class="w-12 h-12 rounded-xl bg-gradient-brand flex items-center justify-center font-black text-lg">L5</span>
+            <div class="flex-1">
+              <div class="font-bold text-[15px]">应用生态层</div>
+              <div class="text-[12px] text-ink-300 mt-0.5">具身机器人 · 保险 · 建筑 · 城市规划 · 适老消费</div>
+            </div>
+            <span class="text-ink-300 arrow">▾</span>
+          </summary>
+          <div class="px-5 pb-5 text-[13px] text-ink-300 leading-relaxed border-t border-white/10 pt-4">
+            对外开放的「数据市场」+「API 套件」+「行业标准」。平台不触达终端用户，而是成为具身厂商、保险核保、城市规划院的默认数据源。典型合作：<b class="text-white">宇树 · 星海图 · 银河通用 · 泰康 · 平安 · 高德 · 住建部</b>。
+          </div>
+        </details>
+        <details class="rounded-2xl border border-white/10 bg-white/5 group">
+          <summary class="flex items-center gap-5 p-5">
+            <span class="w-12 h-12 rounded-xl bg-lavender-500 flex items-center justify-center font-black text-lg">L4</span>
+            <div class="flex-1">
+              <div class="font-bold text-[15px]">智能决策层</div>
+              <div class="text-[12px] text-ink-300 mt-0.5">VLN / VLA 模型 · 健康大模型 · 情感 Agent</div>
+            </div>
+            <span class="text-ink-300 arrow">▾</span>
+          </summary>
+          <div class="px-5 pb-5 text-[13px] text-ink-300 leading-relaxed border-t border-white/10 pt-4">
+            基于下层语义数据训练的 AI 模型层。视觉-语言-导航（VLN）、视觉-语言-动作（VLA）、联邦健康风险、长尾情感 Agent。对外以模型 API + 微调接口开放。
+          </div>
+        </details>
+        <details class="rounded-2xl border border-white/10 bg-white/5 group">
+          <summary class="flex items-center gap-5 p-5">
+            <span class="w-12 h-12 rounded-xl bg-teal flex items-center justify-center font-black text-lg">L3</span>
+            <div class="flex-1">
+              <div class="font-bold text-[15px]">数字孪生层</div>
+              <div class="text-[12px] text-ink-300 mt-0.5">建筑 → 社区 → 城市级无障碍 One Map</div>
+            </div>
+            <span class="text-ink-300 arrow">▾</span>
+          </summary>
+          <div class="px-5 pb-5 text-[13px] text-ink-300 leading-relaxed border-t border-white/10 pt-4">
+            沉淀为可复用、可升值的空间资产。单栋精度 ≤ 5cm，语义包括门槛/坡道/扶手/电梯/可达路径。时间维度叠加"某坡道雨天打滑概率 32%"等时变语义。
+          </div>
+        </details>
+        <details class="rounded-2xl border border-white/10 bg-white/5 group">
+          <summary class="flex items-center gap-5 p-5">
+            <span class="w-12 h-12 rounded-xl bg-leaf flex items-center justify-center font-black text-lg">L2</span>
+            <div class="flex-1">
+              <div class="font-bold text-[15px]">语义标注层</div>
+              <div class="text-[12px] text-ink-300 mt-0.5">空间 · 行为 · 健康 · 情感 四类语义</div>
+            </div>
+            <span class="text-ink-300 arrow">▾</span>
+          </summary>
+          <div class="px-5 pb-5 text-[13px] text-ink-300 leading-relaxed border-t border-white/10 pt-4">
+            原始数据 → 可用资产的核心增值层。AI 预标注 90% + 真实轨迹自动校验 + 志愿者审核三级流水线。统一以「无障碍可达性评分」（0-100）为计量单位。
+          </div>
+        </details>
+        <details class="rounded-2xl border border-white/10 bg-white/5 group">
+          <summary class="flex items-center gap-5 p-5">
+            <span class="w-12 h-12 rounded-xl bg-ink-700 flex items-center justify-center font-black text-lg">L1</span>
+            <div class="flex-1">
+              <div class="font-bold text-[15px]">终端采集层</div>
+              <div class="text-[12px] text-ink-300 mt-0.5">轮椅 · 助行器 · 家庭 AIoT · 城市众包</div>
+            </div>
+            <span class="text-ink-300 arrow">▾</span>
+          </summary>
+          <div class="px-5 pb-5 text-[13px] text-ink-300 leading-relaxed border-t border-white/10 pt-4">
+            数据入口的"神经末梢"。第一代：自有智能轮椅；第二代：开放 SDK 接入适老家居；第三代：政府外包采集车 + 社区志愿者。多模态同时间戳同坐标采集。
+          </div>
+        </details>
+      </div>
+
+      <div id="flywheel" class="flex flex-col reveal">
+        <div class="text-[11px] font-mono uppercase tracking-[0.2em]" style="color:#5DBFC9">Data Flywheel</div>
+        <h3 class="mt-3 text-3xl font-black tracking-tight">四层嵌套 · 天级 → 十年</h3>
+        <div class="mt-6 relative flex items-center justify-center aspect-square max-w-[420px] mx-auto w-full">
+          <svg viewBox="0 0 400 400" class="w-full h-full">
+            <g class="ring ring-4"><circle cx="200" cy="200" r="185" fill="none" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3 7"/><circle cx="200" cy="15" r="5" fill="#F59E0B"/><circle cx="385" cy="200" r="5" fill="#F59E0B"/><circle cx="200" cy="385" r="5" fill="#F59E0B"/><circle cx="15" cy="200" r="5" fill="#F59E0B"/></g>
+            <circle cx="200" cy="200" r="175" fill="rgba(245,158,11,0.06)"/>
+            <g class="ring ring-3"><circle cx="200" cy="200" r="140" fill="none" stroke="#9776C6" stroke-width="1" stroke-dasharray="3 7"/><circle cx="200" cy="60" r="4" fill="#9776C6"/><circle cx="340" cy="200" r="4" fill="#9776C6"/><circle cx="200" cy="340" r="4" fill="#9776C6"/><circle cx="60" cy="200" r="4" fill="#9776C6"/></g>
+            <circle cx="200" cy="200" r="130" fill="rgba(151,118,198,0.07)"/>
+            <g class="ring ring-2"><circle cx="200" cy="200" r="95" fill="none" stroke="#5DBFA0" stroke-width="1" stroke-dasharray="3 7"/><circle cx="200" cy="105" r="4" fill="#5DBFA0"/><circle cx="295" cy="200" r="4" fill="#5DBFA0"/><circle cx="200" cy="295" r="4" fill="#5DBFA0"/><circle cx="105" cy="200" r="4" fill="#5DBFA0"/></g>
+            <circle cx="200" cy="200" r="85" fill="rgba(93,191,160,0.08)"/>
+            <g class="ring ring-1"><circle cx="200" cy="200" r="55" fill="none" stroke="#3FA8C0" stroke-width="1" stroke-dasharray="3 7"/><circle cx="200" cy="145" r="4" fill="#3FA8C0"/><circle cx="255" cy="200" r="4" fill="#3FA8C0"/><circle cx="200" cy="255" r="4" fill="#3FA8C0"/><circle cx="145" cy="200" r="4" fill="#3FA8C0"/></g>
+            <circle cx="200" cy="200" r="45" fill="rgba(63,168,192,0.12)"/>
+            <defs>
+              <linearGradient id="coreG" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#3FA8C0"/>
+                <stop offset="100%" stop-color="#7FC88A"/>
+              </linearGradient>
+            </defs>
+            <circle cx="200" cy="200" r="22" fill="url(#coreG)"/>
+            <text x="200" y="205" text-anchor="middle" font-size="9" font-weight="900" fill="white" font-family="Inter">CORE</text>
+
+            <text x="200" y="10" text-anchor="middle" font-size="10" font-weight="800" fill="#F59E0B">L4 生态 · 3-5 年</text>
+            <text x="200" y="55" text-anchor="middle" font-size="9" font-weight="800" fill="#9776C6">L3 空间 · 季/年</text>
+            <text x="200" y="100" text-anchor="middle" font-size="8" font-weight="800" fill="#5DBFA0">L2 产品 · 月</text>
+            <text x="200" y="140" text-anchor="middle" font-size="7" font-weight="800" fill="#3FA8C0">L1 个人 · 天</text>
+          </svg>
+        </div>
+        <p class="mt-6 text-[13px] text-ink-300 text-center leading-relaxed">
+          越外圈周期越长、势能越大、护城河越深。规模数据 → 成为默认数据源 → 合作方反哺 → 标准制定权 ↑
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TEAM ===================== -->
+<section id="team" class="py-24 md:py-32 bg-lavender-50">
+  <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
+    <div class="max-w-3xl reveal">
+      <div class="section-num mb-4">05 · Team</div>
+      <h2 class="text-display-2 tracking-tighter text-ink-900">四人出清华，<br/>四种学科的<span class="text-gradient">交叉创造</span>。</h2>
+      <p class="mt-6 text-lg text-ink-500">公共管理 · 建筑 · 交叉信息 · 土木。我们用跨学科的"人-环-机系统"视角，重新设计城市的无障碍。</p>
+    </div>
+
+    <div class="mt-16 grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="bg-white rounded-3xl p-7 shadow-card reveal">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal to-leaf flex items-center justify-center text-white text-2xl font-black">蒋</div>
+        <div class="mt-5">
+          <div class="text-[11px] font-mono text-teal uppercase tracking-wider">Co-founder · CEO</div>
+          <div class="mt-1 text-xl font-black text-ink-900">蒋思杨</div>
+          <div class="text-[12px] text-ink-500 mt-0.5">清华大学 · 公共管理学院</div>
+          <p class="mt-4 text-[13px] text-ink-700 leading-relaxed">方向：<b>AI + 能源场景下的智能社会治理</b>。负责政府关系、商业模式、平台战略。</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl p-7 shadow-card reveal">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-lavender-500 to-lavender-300 flex items-center justify-center text-white text-2xl font-black">戴</div>
+        <div class="mt-5">
+          <div class="text-[11px] font-mono text-lavender-600 uppercase tracking-wider">Co-founder · CPO</div>
+          <div class="mt-1 text-xl font-black text-ink-900">戴诗琪</div>
+          <div class="text-[12px] text-ink-500 mt-0.5">清华大学 · 建筑学院</div>
+          <p class="mt-4 text-[13px] text-ink-700 leading-relaxed">方向：<b>城市数据与人-环-机系统集成</b>。负责数字孪生、空间语义标准、建筑接口设计。</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl p-7 shadow-card reveal">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-leaf to-teal flex items-center justify-center text-white text-2xl font-black">谭</div>
+        <div class="mt-5">
+          <div class="text-[11px] font-mono text-leaf-dark uppercase tracking-wider">Co-founder · CTO</div>
+          <div class="mt-1 text-xl font-black text-ink-900">谭俊毅</div>
+          <div class="text-[12px] text-ink-500 mt-0.5">清华大学 · 交叉信息研究院</div>
+          <p class="mt-4 text-[13px] text-ink-700 leading-relaxed">方向：<b>量子计算</b>。负责平台算法、大规模空间数据处理、模型架构。</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl p-7 shadow-card reveal">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber to-coral flex items-center justify-center text-white text-2xl font-black">林</div>
+        <div class="mt-5">
+          <div class="text-[11px] font-mono text-amber uppercase tracking-wider">Co-founder · COO</div>
+          <div class="mt-1 text-xl font-black text-ink-900">林思宇</div>
+          <div class="text-[12px] text-ink-500 mt-0.5">清华大学 · 土木系</div>
+          <p class="mt-4 text-[13px] text-ink-700 leading-relaxed">方向：<b>建筑材料与智能建造</b>。负责硬件、施工接入、采集端工程化。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-12 p-6 rounded-3xl bg-white border hairline flex flex-wrap items-center justify-between gap-4 reveal">
+      <div class="flex items-center gap-4">
+        <div class="w-10 h-10 rounded-xl bg-lavender-100 flex items-center justify-center text-lavender-700 text-lg font-black">Tsinghua</div>
+        <div>
+          <div class="text-[13px] font-bold text-ink-900">孵化于清华 · 26Spring 金融科技案例与创业实践</div>
+          <div class="text-[11px] text-ink-500 mt-0.5">项目指导 / 课程共研 / 校友网络支持</div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <span class="chip">清华科技园</span>
+        <span class="chip">中关村管委会</span>
+        <span class="chip">海淀残联</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== API ===================== -->
+<section id="api" class="py-24 md:py-32">
+  <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
+    <div class="max-w-3xl reveal">
+      <div class="section-num mb-4">06 · Developer API</div>
+      <h2 class="text-display-2 tracking-tighter text-ink-900">5 分钟接入 EasyWay。<br/><span class="text-gradient">REST + GraphQL + WebSocket。</span></h2>
+    </div>
+
+    <div class="mt-16 grid md:grid-cols-[1.2fr_1fr] gap-6 reveal">
+      <div class="rounded-3xl overflow-hidden border hairline shadow-soft">
+        <div class="flex items-center justify-between px-5 py-3 bg-ink-950 text-white">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-red-400"></span>
+            <span class="w-3 h-3 rounded-full bg-yellow-400"></span>
+            <span class="w-3 h-3 rounded-full bg-green-400"></span>
+            <span class="ml-3 text-[11px] font-mono text-ink-300">easyway-example.ts</span>
+          </div>
+          <div class="flex gap-1">
+            <button class="tab px-3 py-1 rounded-full text-[11px] font-bold border border-white/15" data-on="true">TypeScript</button>
+            <button class="tab px-3 py-1 rounded-full text-[11px] font-bold border border-white/15" data-on="false">Python</button>
+          </div>
+        </div>
+        <pre class="code-block p-6 overflow-x-auto m-0"><code><span style="color:#8A7FA8">// 1) 初始化</span>
+<span style="color:#c084fc">import</span> { EasyWayClient } <span style="color:#c084fc">from</span> <span style="color:#86efac">"@easyway/sdk"</span>;
+<span style="color:#c084fc">const</span> ew = <span style="color:#c084fc">new</span> <span style="color:#7dd3fc">EasyWayClient</span>({
+  apiKey: process.env.<span style="color:#fde68a">EASYWAY_KEY</span>,
+  amapKey: process.env.<span style="color:#fde68a">AMAP_KEY</span>, <span style="color:#8A7FA8">// 底图复用</span>
+});
+
+<span style="color:#8A7FA8">// 2) 查询建筑的无障碍孪生</span>
+<span style="color:#c084fc">const</span> b = <span style="color:#c084fc">await</span> ew.<span style="color:#7dd3fc">buildings</span>.<span style="color:#7dd3fc">get</span>(<span style="color:#86efac">"bcaid://bj-hd-tskjy-0001"</span>);
+
+<span style="color:#7dd3fc">console</span>.<span style="color:#7dd3fc">log</span>(b.<span style="color:#fde68a">accessibilityScore</span>);   <span style="color:#8A7FA8">// 94.2</span>
+<span style="color:#7dd3fc">console</span>.<span style="color:#7dd3fc">log</span>(b.<span style="color:#fde68a">features</span>);
+<span style="color:#8A7FA8">// { ramps: [...], elevators: 2, stepFree: true, ... }</span>
+
+<span style="color:#8A7FA8">// 3) 规划无障碍路径</span>
+<span style="color:#c084fc">const</span> route = <span style="color:#c084fc">await</span> ew.<span style="color:#7dd3fc">routing</span>.<span style="color:#7dd3fc">plan</span>({
+  from:   <span style="color:#86efac">"bj-hd-tskjy-0001"</span>,   <span style="color:#8A7FA8">// 清华科技园</span>
+  to:     <span style="color:#86efac">"bj-hd-sqy-a01"</span>,      <span style="color:#8A7FA8">// 双清苑 A 栋</span>
+  mode:   <span style="color:#86efac">"wheelchair"</span>,
+  prefer: [<span style="color:#86efac">"step-free"</span>, <span style="color:#86efac">"elevator"</span>]
+});
+
+<span style="color:#8A7FA8">// 4) 订阅实时数据流</span>
+ew.<span style="color:#7dd3fc">stream</span>.<span style="color:#7dd3fc">subscribe</span>(<span style="color:#86efac">"city:beijing:haidian"</span>, (evt) =&gt; {
+  <span style="color:#7dd3fc">console</span>.<span style="color:#7dd3fc">log</span>(evt.<span style="color:#fde68a">type</span>, evt.<span style="color:#fde68a">building</span>);
+});</code></pre>
+      </div>
+
+      <div class="space-y-3">
+        <div class="p-5 rounded-3xl border hairline bg-white hover:shadow-card transition">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal to-leaf text-white flex items-center justify-center font-black">G</div>
+            <div>
+              <div class="font-bold text-[14px] text-ink-900">政府 / 城市</div>
+              <div class="text-[11px] text-ink-500">无障碍一张图 · 改造验收 · 年服务</div>
+            </div>
+          </div>
+        </div>
+        <div class="p-5 rounded-3xl border hairline bg-white hover:shadow-card transition">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-lavender-500 text-white flex items-center justify-center font-black">R</div>
+            <div>
+              <div class="font-bold text-[14px] text-ink-900">具身机器人</div>
+              <div class="text-[11px] text-ink-500">VLN/VLA 训练集 · 仿真沙盒 · 授权</div>
+            </div>
+          </div>
+        </div>
+        <div class="p-5 rounded-3xl border hairline bg-white hover:shadow-card transition">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-leaf text-white flex items-center justify-center font-black">I</div>
+            <div>
+              <div class="font-bold text-[14px] text-ink-900">保险 / 医疗</div>
+              <div class="text-[11px] text-ink-500">风控 API · 长护险数据 · 随访服务</div>
+            </div>
+          </div>
+        </div>
+        <div class="p-5 rounded-3xl border hairline bg-white hover:shadow-card transition">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber text-white flex items-center justify-center font-black">M</div>
+            <div>
+              <div class="font-bold text-[14px] text-ink-900">地图 / 房地产</div>
+              <div class="text-[11px] text-ink-500">无障碍图层 API · 孪生接入 · 评分</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CTA ===================== -->
+<section id="contact" class="py-16 px-6 lg:px-10">
+  <div class="max-w-[1440px] mx-auto rounded-[40px] bg-ink-900 p-10 md:p-20 text-white relative overflow-hidden">
+    <div class="absolute inset-0 opacity-80" style="background: radial-gradient(circle at 85% 15%, rgba(63,168,192,0.35) 0, transparent 50%), radial-gradient(circle at 15% 85%, rgba(151,118,198,0.25) 0, transparent 50%);"></div>
+    <div class="relative grid md:grid-cols-[1.3fr_1fr] gap-12 items-center">
+      <div>
+        <h2 class="text-display-2 tracking-tighter leading-[1.02]">
+          自动驾驶教会了机器在路上跑。<br/>
+          <span class="text-gradient">我们教它走进每一栋建筑。</span>
+        </h2>
+        <p class="mt-6 text-lg text-ink-300 max-w-xl leading-relaxed">
+          每季度仅签约 8 家深度合作。现在正向头部机器人厂商、保险公司、地图平台和城市主管部门开放试点席位。
+        </p>
+        <div class="mt-10 flex flex-wrap gap-3">
+          <a href="mailto:partners@easyway.ai" class="btn-primary">申请数据合作</a>
+          <a href="#api" class="btn-ghost border-white/20 bg-white/10 text-white">查看 API 文档</a>
+        </div>
+      </div>
+      <div class="bg-white/5 backdrop-blur rounded-3xl p-6 border border-white/10">
+        <div class="font-mono text-[11px] text-ink-300 uppercase tracking-[0.2em]">合作四步走</div>
+        <ol class="mt-5 space-y-4 text-[14px]">
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-gradient-brand text-white flex items-center justify-center font-black text-[12px] flex-shrink-0">1</span><span>签 NDA · 获取沙盒 API Key</span></li>
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-gradient-brand text-white flex items-center justify-center font-black text-[12px] flex-shrink-0">2</span><span>试点场景对齐 · 3 栋建筑免费授权</span></li>
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-gradient-brand text-white flex items-center justify-center font-black text-[12px] flex-shrink-0">3</span><span>数据集 / API 上线（2 周内）</span></li>
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-gradient-brand text-white flex items-center justify-center font-black text-[12px] flex-shrink-0">4</span><span>联合发布 · 按季结算</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="border-t hairline py-12 px-6 lg:px-10 bg-lavender-50">
+  <div class="max-w-[1440px] mx-auto grid md:grid-cols-5 gap-8 text-[13px]">
+    <div class="md:col-span-2">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-brand flex items-center justify-center text-white font-black text-[15px]">W</div>
+        <div class="font-bold text-ink-900">无界智行 · EasyWay</div>
+      </div>
+      <p class="mt-4 text-ink-500 max-w-sm leading-relaxed">建筑-城市一体化无障碍数据平台。让每一栋建筑都被重新标注一条路。</p>
+      <p class="mt-3 text-[11px] text-ink-500 font-mono">孵化于清华大学 · 26Spring 金融科技与创业</p>
+    </div>
+    <div>
+      <div class="font-mono text-[10px] uppercase tracking-wider text-ink-500">平台</div>
+      <ul class="mt-4 space-y-2.5 text-ink-800 font-semibold">
+        <li><a href="#demo">Live Demo</a></li>
+        <li><a href="#how">工作流程</a></li>
+        <li><a href="#cities">试点城市</a></li>
+        <li><a href="#api">API 文档</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="font-mono text-[10px] uppercase tracking-wider text-ink-500">合作</div>
+      <ul class="mt-4 space-y-2.5 text-ink-800 font-semibold">
+        <li>政府 · G 端</li>
+        <li>具身机器人</li>
+        <li>保险 / 医疗</li>
+        <li>地图 / 房地产</li>
+      </ul>
+    </div>
+    <div>
+      <div class="font-mono text-[10px] uppercase tracking-wider text-ink-500">联系</div>
+      <ul class="mt-4 space-y-2.5 text-ink-800 font-semibold">
+        <li>partners@easyway.ai</li>
+        <li>北京 · 海淀 · 清华科技园</li>
+        <li class="text-ink-500 font-normal pt-3">© 2026 · EasyWay</li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<!-- =========================================================
+     SCRIPTS
+========================================================= -->
+<script>
+/* ========== 北京清华 · 数据 ========== */
+const buildings = [
+  { id:'bj-hd-tskjy-0001', name:'清华科技园 · 创新大厦', lng:116.3321, lat:39.9989, score:94, features:{'坡道':'4.8° · 有','扶手':'连续','电梯':'6台','卫生间':'无障碍','门槛':'&lt; 1cm'}},
+  { id:'bj-hd-tsyy-0002',  name:'双清苑 A 栋',           lng:116.3289, lat:39.9942, score:78, features:{'坡道':'部分','扶手':'间断','电梯':'2台','卫生间':'普通','门槛':'2cm'}},
+  { id:'bj-hd-ds-0003',    name:'东升大楼',              lng:116.3352, lat:39.9965, score:88, features:{'坡道':'主入口','扶手':'全','电梯':'4台','卫生间':'多处','门槛':'0cm'}},
+  { id:'bj-hd-zjy-0005',   name:'紫荆公寓',              lng:116.3258, lat:39.9938, score:70, features:{'坡道':'缓','扶手':'部分','电梯':'2台','卫生间':'普通','门槛':'2cm'}},
+  { id:'bj-hd-tsdm-0006',  name:'清华东门地铁站',        lng:116.3400, lat:40.0011, score:85, features:{'坡道':'有','扶手':'-','电梯':'升降机','卫生间':'无障碍','门槛':'0cm'}},
+  { id:'bj-hd-zgcxy-0007', name:'中关村西大街辅路',      lng:116.3295, lat:39.9985, score:64, features:{'坡道':'陡 9° ⚠','扶手':'部分','电梯':'无','卫生间':'-','门槛':'3cm ⚠'}},
+];
+
+const scoreColor = s => s >= 85 ? '#5DBFA0' : s >= 70 ? '#F59E0B' : '#FF8A6B';
+
+/* ========== 动态加载高德 loader.js + 地图控制器 ========== */
+let AMapGlobal = null;
+let mainMap = null, miniMapInstance = null;
+let layers = { buildings: [], sidewalk: null, heatmap: null, obstacles: [] };
+let currentPath = null;
+
+function loadAMapLoader() {
+  return new Promise((resolve, reject) => {
+    if (window.AMapLoader) return resolve(window.AMapLoader);
+    const s = document.createElement('script');
+    s.src = "https://webapi.amap.com/loader.js";
+    s.async = true;
+    s.onload = () => window.AMapLoader ? resolve(window.AMapLoader) : reject(new Error('loader.js loaded but AMapLoader undefined'));
+    s.onerror = () => reject(new Error('Failed to load loader.js (check network / file:// protocol)'));
+    document.head.appendChild(s);
+  });
+}
+
+const mapCtl = {
+  async init() {
+    // 检测 file:// 协议
+    if (location.protocol === 'file:') {
+      document.getElementById('mapErrorHint').classList.remove('hidden');
+    }
+    try {
+      const Loader = await loadAMapLoader();
+      const AMap = await Loader.load({
+        key: "242638baa181d4a10046ccbb84103dbf1",
+        version: "2.0",
+        plugins: ["AMap.Scale","AMap.ToolBar","AMap.HeatMap","AMap.Walking"],
+      });
+      AMapGlobal = AMap;
+      this.buildMainMap(AMap);
+      this.buildMiniMap(AMap);
+      document.getElementById('mapLoading').style.display = 'none';
+    } catch (e) {
+      console.error("AMap load failed:", e);
+      this.renderFallback(e);
+    }
+  },
+
+  /* ====== 高德加载失败 · 优雅降级到 SVG 示例地图 ====== */
+  renderFallback(err) {
+    document.getElementById('mapLoading').style.display = 'none';
+    const fb = document.getElementById('mapFallback');
+    fb.classList.remove('hidden');
+    // 绘制一张手绘风格的清华园 SVG 地图
+    fb.innerHTML = `
+      <svg viewBox="0 0 1000 620" class="w-full h-full" style="background:#F3ECF8">
+        <!-- 校园绿地 -->
+        <path d="M60,80 Q180,50 320,100 Q380,180 320,260 Q200,280 80,240 Q40,150 60,80 Z" fill="#D4E9D0" opacity="0.85"/>
+        <path d="M680,70 Q820,60 900,140 Q920,220 830,280 Q720,290 650,210 Q620,130 680,70 Z" fill="#D4E9D0" opacity="0.85"/>
+        <circle cx="150" cy="140" r="16" fill="#98C090" opacity="0.8"/>
+        <circle cx="200" cy="190" r="20" fill="#98C090" opacity="0.7"/>
+        <circle cx="740" cy="140" r="16" fill="#98C090" opacity="0.8"/>
+        <!-- 水体 -->
+        <path d="M420,420 Q520,400 600,430 Q660,470 600,520 Q500,540 440,510 Q400,470 420,420 Z" fill="#C5E0EC"/>
+        <!-- 道路 -->
+        <g stroke="#FFFFFF" stroke-linecap="round" fill="none">
+          <path d="M0,320 L1000,320" stroke-width="26"/>
+          <path d="M500,0 L500,620" stroke-width="26"/>
+          <path d="M200,320 L200,620" stroke-width="16"/>
+          <path d="M780,0 L780,320" stroke-width="16"/>
+        </g>
+        <!-- 建筑 -->
+        ${buildings.map((b,i) => {
+          const bx = 150 + (i % 3) * 280 + (Math.floor(i/3) * 40);
+          const by = 130 + Math.floor(i/3) * 250;
+          const color = scoreColor(b.score);
+          return `
+            <g class="bldg" data-id="${b.id}" data-name="${b.name}" data-score="${b.score}">
+              <rect x="${bx}" y="${by}" width="140" height="90" rx="16" fill="#FFFFFF" stroke="${color}" stroke-width="2"/>
+              <circle cx="${bx+30}" cy="${by+30}" r="18" fill="${color}"/>
+              <text x="${bx+30}" y="${by+35}" text-anchor="middle" font-size="14" font-weight="900" fill="white">${b.score}</text>
+              <text x="${bx+60}" y="${by+30}" font-size="11" font-weight="700" fill="#1F1B38">${b.name}</text>
+              <text x="${bx+60}" y="${by+48}" font-size="9" font-weight="500" fill="#8A7FA8">${b.id}</text>
+              <text x="${bx+60}" y="${by+70}" font-size="10" font-weight="500" fill="#5B527A">可达性 ${b.score}/100</text>
+            </g>
+          `;
+        }).join('')}
+        <!-- 标签 -->
+        <text x="500" y="40" text-anchor="middle" font-size="22" font-weight="900" fill="#1F1B38">北京 · 海淀 · 清华科技园</text>
+        <text x="500" y="60" text-anchor="middle" font-size="12" font-weight="600" fill="#8A7FA8">离线示例地图 · 启动本地服务器即可加载真实高德</text>
+      </svg>`;
+    // 绑定 hover / click 交互
+    fb.querySelectorAll('.bldg').forEach(el => {
+      el.addEventListener('click', () => {
+        const b = buildings.find(x => x.id === el.dataset.id);
+        if (b) this.selectBuilding(b);
+      });
+    });
+    // 平均分
+    const avg = buildings.reduce((a,b)=>a+b.score,0) / buildings.length;
+    document.getElementById('avgScore').textContent = avg.toFixed(1);
+  },
+
+  buildMainMap(AMap) {
+    mainMap = new AMap.Map("amapContainer", {
+      zoom: 16,
+      center: [116.3321, 39.9989], // 清华科技园
+      mapStyle: "amap://styles/light",
+      viewMode: "2D",
+    });
+    mainMap.on('mapmove', () => {
+      const c = mainMap.getCenter();
+      document.getElementById('mapCoord').textContent = `${c.lng.toFixed(4)}°E · ${c.lat.toFixed(4)}°N · z=${Math.floor(mainMap.getZoom())}`;
+    });
+    mainMap.addControl(new AMap.Scale({ position: 'LB' }));
+
+    this.renderBuildings();
+    this.renderSidewalk();
+    this.renderHeatmap();
+    this.renderObstacles();
+
+    document.querySelectorAll('.layer-toggle').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const key = cb.dataset.layer, show = cb.checked;
+        if (key === 'buildings') layers.buildings.forEach(m => show ? m.show() : m.hide());
+        if (key === 'sidewalk' && layers.sidewalk) layers.sidewalk._list.forEach(p => show ? p.show() : p.hide());
+        if (key === 'heatmap' && layers.heatmap) show ? layers.heatmap.show() : layers.heatmap.hide();
+        if (key === 'obstacles') layers.obstacles.forEach(m => show ? m.show() : m.hide());
+      });
+    });
+
+    const avg = buildings.reduce((a,b)=>a+b.score,0) / buildings.length;
+    document.getElementById('avgScore').textContent = avg.toFixed(1);
+  },
+
+  buildMiniMap(AMap) {
+    miniMapInstance = new AMap.Map("miniMap", {
+      zoom: 16.4,
+      center: [116.3321, 39.9989],
+      mapStyle: "amap://styles/light",
+      zooms: [16, 17],
+      dragEnable: false,
+      zoomEnable: false,
+      scrollWheel: false,
+    });
+    buildings.slice(0, 4).forEach(b => {
+      new AMap.Marker({
+        position: [b.lng, b.lat],
+        content: `<div style="width:14px;height:14px;border-radius:50%;background:${scoreColor(b.score)};box-shadow:0 0 0 4px ${scoreColor(b.score)}33;border:2px solid white"></div>`,
+        offset: new AMap.Pixel(-7, -7),
+        map: miniMapInstance,
+      });
+    });
+  },
+
+  renderBuildings() {
+    buildings.forEach(b => {
+      const color = scoreColor(b.score);
+      const marker = new AMapGlobal.Marker({
+        position: [b.lng, b.lat],
+        content: `<div class="em-marker" style="border-color:${color}"><div class="inner" style="background:${color}">${b.score}</div></div>`,
+        offset: new AMapGlobal.Pixel(-19, -19),
+        map: mainMap,
+      });
+      marker.on('click', () => {
+        this.selectBuilding(b);
+        const info = new AMapGlobal.InfoWindow({
+          content: this.infoCard(b, color),
+          offset: new AMapGlobal.Pixel(0, -28),
+          closeWhenClickMap: true,
+        });
+        info.open(mainMap, [b.lng, b.lat]);
+      });
+      layers.buildings.push(marker);
+    });
+  },
+
+  infoCard(b, color) {
+    return `
+      <div style="background:white;border-radius:20px;padding:16px 20px;box-shadow:0 20px 40px -12px rgba(78,55,121,0.25);min-width:240px;font-family:'Noto Sans SC',Inter,sans-serif">
+        <div style="font-weight:900;font-size:14px;color:#1F1B38">${b.name}</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#8A7FA8;margin-top:2px">${b.id}</div>
+        <div style="display:flex;align-items:baseline;gap:6px;margin-top:10px">
+          <span style="color:${color};font-weight:900;font-size:28px;font-variant-numeric:tabular-nums">${b.score}</span>
+          <span style="color:#8A7FA8;font-size:11px">/ 100  可达性</span>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #EDE6F4;display:flex;flex-wrap:wrap;gap:6px">
+          ${Object.entries(b.features).map(([k,v])=>`<span style="font-size:10px;background:#F5F0FA;padding:3px 8px;border-radius:10px;color:#3B3458"><b>${k}</b> ${v}</span>`).join('')}
+        </div>
+      </div>`;
+  },
+
+  renderSidewalk() {
+    const paths = [
+      [[116.3270,39.9985],[116.3400,39.9990]],
+      [[116.3320,39.9935],[116.3320,40.0015]],
+      [[116.3250,39.9945],[116.3360,39.9970]],
+    ];
+    const polys = paths.map(p => new AMapGlobal.Polyline({
+      path: p, strokeColor: '#F59E0B', strokeWeight: 4, strokeOpacity: 0.85,
+      strokeStyle: 'dashed', strokeDasharray: [8,6], map: mainMap,
+    }));
+    layers.sidewalk = { _list: polys };
+  },
+
+  renderHeatmap() {
+    const points = [];
+    buildings.forEach(b => {
+      for (let i = 0; i < 30; i++) {
+        points.push({
+          lng: b.lng + (Math.random()-0.5) * 0.005,
+          lat: b.lat + (Math.random()-0.5) * 0.005,
+          count: Math.floor(Math.random()*50)+10,
+        });
+      }
+    });
+    if (AMapGlobal.HeatMap) {
+      const heat = new AMapGlobal.HeatMap(mainMap, {
+        radius: 26, opacity: [0, 0.65],
+        gradient: { 0.4: 'rgba(151,118,198,0.4)', 0.7: 'rgba(151,118,198,0.7)', 1: '#9776C6' },
+      });
+      heat.setDataSet({ data: points, max: 60 });
+      layers.heatmap = heat;
+    }
+  },
+
+  renderObstacles() {
+    const obstacles = [
+      { lng: 116.3295, lat: 39.9985, type: '陡坡 9°', color: '#FF8A6B' },
+      { lng: 116.3376, lat: 39.9970, type: '台阶 × 3', color: '#FF8A6B' },
+      { lng: 116.3290, lat: 39.9955, type: '盲道中断', color: '#F59E0B' },
+      { lng: 116.3345, lat: 40.0000, type: '人行道破损', color: '#F59E0B' },
+    ];
+    obstacles.forEach(o => {
+      const marker = new AMapGlobal.Marker({
+        position: [o.lng, o.lat],
+        content: `<div style="display:flex;align-items:center;gap:4px;background:${o.color};color:white;padding:4px 10px;border-radius:14px;font-size:10px;font-weight:800;box-shadow:0 4px 12px -3px rgba(31,27,56,0.3);white-space:nowrap"><span style="font-size:11px">⚠</span><span>${o.type}</span></div>`,
+        offset: new AMapGlobal.Pixel(0, -12),
+        map: mainMap,
+      });
+      layers.obstacles.push(marker);
+    });
+  },
+
+  selectBuilding(b) {
+    const el = document.getElementById('bldgDetail');
+    const color = scoreColor(b.score);
+    el.innerHTML = `
+      <div class="flex items-center justify-between mb-2">
+        <div class="font-bold text-[14px] text-ink-900">${b.name}</div>
+        <span class="font-mono text-[10px] text-ink-500">${b.id}</span>
+      </div>
+      <div class="flex items-baseline gap-2 mt-3">
+        <span style="color:${color};" class="text-3xl font-black tabular-nums">${b.score}</span>
+        <span class="text-[11px] text-ink-500">/100 可达性</span>
+      </div>
+      <div class="space-y-1.5 text-[12px] mt-4">
+        ${Object.entries(b.features).map(([k,v])=>`
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-lavender-50">
+            <span class="text-ink-500">${k}</span>
+            <span class="font-semibold text-ink-900">${v}</span>
+          </div>`).join('')}
+      </div>
+      <div class="mt-4 pt-3 border-t hairline flex items-center justify-between">
+        <span class="text-[10px] font-mono text-ink-500">Data Freshness</span>
+        <span class="text-[10px] font-mono text-leaf-dark">· 3 天内</span>
+      </div>
+    `;
+  },
+
+  async routePlan() {
+    if (!AMapGlobal || !mainMap) {
+      // fallback 模式提示
+      document.getElementById('pathDist').textContent = '—';
+      document.getElementById('pathTime').textContent = '真地图';
+      document.getElementById('pathAvoid').textContent = '模式下';
+      return;
+    }
+    this.clearPath();
+    AMapGlobal.plugin('AMap.Walking', () => {
+      const walking = new AMapGlobal.Walking({ map: null, hideMarkers: true });
+      walking.search(
+        new AMapGlobal.LngLat(116.3321, 39.9989),
+        new AMapGlobal.LngLat(116.3289, 39.9942),
+        (status, result) => {
+          if (status === 'complete' && result.routes && result.routes[0]) {
+            const path = result.routes[0].steps.flatMap(s => s.path);
+            const bg = new AMapGlobal.Polyline({
+              path, strokeColor: '#FFFFFF', strokeWeight: 10, strokeOpacity: 1,
+              lineJoin: 'round', lineCap: 'round', map: mainMap, zIndex: 100,
+            });
+            const fg = new AMapGlobal.Polyline({
+              path, strokeColor: '#3FA8C0', strokeWeight: 5, strokeOpacity: 0.95,
+              lineJoin: 'round', lineCap: 'round', map: mainMap, zIndex: 101,
+            });
+            currentPath = { bg, fg };
+            mainMap.setFitView([bg], false, [80,80,80,80]);
+            const km = (result.routes[0].distance/1000).toFixed(2);
+            const min = Math.ceil(result.routes[0].time/60);
+            document.getElementById('pathDist').textContent = km + ' km';
+            document.getElementById('pathTime').textContent = min + ' min';
+            document.getElementById('pathAvoid').textContent = '3 处';
+          } else {
+            const fb = [[116.3321,39.9989],[116.3321,39.9960],[116.3289,39.9942]];
+            const bg = new AMapGlobal.Polyline({ path: fb, strokeColor:'#FFFFFF', strokeWeight:10, strokeOpacity:1, lineJoin:'round', lineCap:'round', map: mainMap, zIndex: 100 });
+            const fg = new AMapGlobal.Polyline({ path: fb, strokeColor:'#3FA8C0', strokeWeight:5, strokeOpacity:0.95, lineJoin:'round', lineCap:'round', map: mainMap, zIndex: 101 });
+            currentPath = { bg, fg };
+            document.getElementById('pathDist').textContent = '0.68 km';
+            document.getElementById('pathTime').textContent = '9 min';
+            document.getElementById('pathAvoid').textContent = '3 处';
+          }
+        }
+      );
+    });
+  },
+
+  clearPath() {
+    if (currentPath) {
+      currentPath.bg.setMap(null); currentPath.fg.setMap(null);
+      currentPath = null;
+    }
+  },
+
+  reset() {
+    this.clearPath();
+    ['pathDist','pathTime','pathAvoid'].forEach(id => document.getElementById(id).textContent = '—');
+    document.getElementById('bldgDetail').innerHTML = `
+      <div class="font-bold text-[14px] mb-2 text-ink-900">建筑孪生详情</div>
+      <div class="text-[12px] text-ink-500">点击地图上的圆点查看建筑的无障碍语义数据</div>`;
+    mainMap && mainMap.setZoomAndCenter(16, [116.3321, 39.9989]);
+  }
+};
+
+/* ========== Counter 动画 ========== */
+function animateCounter(el) {
+  const target = parseFloat(el.dataset.target);
+  const isFloat = target % 1 !== 0;
+  const dur = 1600; const start = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / dur);
+    const v = target * (1 - Math.pow(1 - p, 3));
+    el.textContent = isFloat ? v.toFixed(1) : Math.floor(v).toLocaleString();
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const revealObs = new IntersectionObserver((ents) => {
+  ents.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('in');
+      revealObs.unobserve(e.target);
+      e.target.querySelectorAll('.counter').forEach(c => animateCounter(c));
+    }
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+/* ========== Nav scroll ========== */
+window.addEventListener('scroll', () => {
+  const nav = document.getElementById('nav');
+  if (window.scrollY > 50) nav.classList.add('shadow-soft');
+  else nav.classList.remove('shadow-soft');
+});
+
+/* ========== Init ========== */
+mapCtl.init();
+</script>
+
+</body>
+</html>
